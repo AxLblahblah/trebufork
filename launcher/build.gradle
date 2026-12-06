@@ -51,12 +51,11 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.android.launcher3'
+        // Standalone package name: installs alongside the stock system launcher instead of
+        // replacing it, so no platform signing key is required (use QuickSwitch for recents).
+        applicationId 'com.axlblahblah.trebuchet'
         minSdk 31
         targetSdk 36
-        // Matches the stock LineageOS launcher's versionCode (Android 16 = API 36) so the
-        // platform-signed release APK can replace the preloaded system launcher without being
-        // rejected as a version downgrade.
         versionCode 36
         versionName 'trebufork-gradle-migration'
         buildConfigField 'String', 'VERSION_DISPLAY_NAME', '"trebufork-gradle-migration"'
@@ -123,7 +122,12 @@ android {
             applicationIdSuffix '.debug'
             debuggable true
         }
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            // Debug-keystore signed so the release APK is directly installable as a
+            // standalone app without platform signing secrets.
+            signingConfig signingConfigs.debug
+        }
     }
 
     lint {

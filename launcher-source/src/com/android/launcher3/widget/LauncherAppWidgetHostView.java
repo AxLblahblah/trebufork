@@ -20,6 +20,7 @@ import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Parcelable;
@@ -41,8 +42,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.CheckLongPressHelper;
+import com.android.launcher3.CellLayout;
+import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
+import com.android.launcher3.Launcher;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
+import com.android.launcher3.TweaksPrefs;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.popup.Poppable;
@@ -253,6 +259,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mIsAttachedToWindow = true;
+        applyModAlignment();
+        LauncherPrefs.getPrefs(getContext())
+                .registerOnSharedPreferenceChangeListener(mModPrefsListener);
         checkIfAutoAdvance();
     }
 
@@ -263,8 +272,39 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         // We can't directly use isAttachedToWindow() here, as this is called before the internal
         // state is updated. So isAttachedToWindow() will return true until next frame.
         mIsAttachedToWindow = false;
+        LauncherPrefs.getPrefs(getContext())
+                .unregisterOnSharedPreferenceChangeListener(mModPrefsListener);
         checkIfAutoAdvance();
     }
+
+    /**
+     * trebufork: aligns widgets with the icon grid by insetting them horizontally so
+     * their edges line up with the icon columns, and applies the user-tuned horizontal
+     * and vertical offsets (−16..+16 dp) from the launcher settings.
+     */
+    private void applyModAlignment() {
+        if (!(getParent() instanceof CellLayout) || !(mActivityContext instanceof Launcher)) {
+            return;
+        }
+        DeviceProfile dp = mActivityContext.getDeviceProfile();
+        if (dp == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int inset = Math.max(0, (dp.getWorkspaceIconProfile().getCellWidthPx()
+                - dp.getWorkspaceIconProfile().getIconSizePx()) / 2);
+        setPadding(inset, getPaddingTop(), inset, getPaddingBottom());
+        setTranslationX(TweaksPrefs.getWidgetOffsetXDp(getContext()) * density);
+        setTranslationY(TweaksPrefs.getWidgetOffsetYDp(getContext()) * density);
+    }
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener mModPrefsListener =
+            (prefs, key) -> {
+                if (TweaksPrefs.WIDGET_H_OFFSET_KEY.equals(key)
+                        || TweaksPrefs.WIDGET_V_OFFSET_KEY.equals(key)) {
+                    applyModAlignment();
+                }
+            };
 
     @Override
     public void cancelLongPress() {

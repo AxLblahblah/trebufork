@@ -157,4 +157,16 @@
         <item>150</item>
         <item>200</item>
     </string-array>
+
+    <!-- trebufork: Clear all button restyle and widget grid alignment. -->
+    <string name="pref_clear_all_icon_title">Show Clear all icon</string>
+    <string name="pref_clear_all_icon_summary">Show an icon next to the Clear all button in recents</string>
+    <string name="pref_clear_all_radius_title">Clear all corner radius</string>
+    <string name="pref_clear_all_radius_summary">Corner rounding of the Clear all pill (40 = fully rounded)</string>
+    <string name="pref_widget_h_offset_title">Widget horizontal offset</string>
+    <string name="pref_widget_v_offset_title">Widget vertical offset</string>
+    <string name="pref_widget_offset_summary">Fine-tune widget placement (dp), applies after icon-grid alignment</string>
+    <string name="force_stop_label">Force stop</string>
+    <string name="force_stop_toast_success">Force stopped</string>
+    <string name="force_stop_toast_no_root">Couldn\u2019t force stop: root not available</string>
 </resources>

@@ -33,6 +33,7 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
 import com.android.app.animation.Interpolators
 import com.android.app.animation.Interpolators.clampToProgress
@@ -179,6 +180,65 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
             menuOption: SystemShortcut<*> ->
             addMenuOption(menuOption)
         }
+        addForceStopOption()
+    }
+
+    /**
+     * trebufork: adds a Force stop entry that kills the app's process via root
+     * (`su -c am force-stop`) and swipes the task card away on success.
+     */
+    private fun addForceStopOption() {
+        val task = taskContainer?.task ?: return
+        val packageName = task.getTopComponent().packageName ?: return
+        val menuOptionView =
+            recentsViewContainer.layoutInflater.inflate(R.layout.task_view_menu_option, this, false)
+                as LinearLayout
+        menuOptionView.findViewById<View>(R.id.icon).background =
+            ResourcesCompat.getDrawable(resources, R.drawable.ic_block_no_shadow, context.theme)
+        if (enableOverviewIconMenu()) {
+            menuOptionView.background =
+                ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_item_bg, context.theme)
+        }
+        menuOptionView.findViewById<TextView>(R.id.text).text =
+            context.getString(R.string.force_stop_label)
+        val lp = menuOptionView.layoutParams as LayoutParams
+        taskView.pagedOrientationHandler.setLayoutParamsForTaskMenuOptionItem(
+            lp,
+            menuOptionView,
+            recentsViewContainer.deviceProfile,
+        )
+        menuOptionView.setOnClickListener {
+            close(true)
+            forceStopTask(task.key.id, task.key.userId, packageName)
+        }
+        optionLayout.addView(menuOptionView)
+    }
+
+    private fun forceStopTask(taskId: Int, userId: Int, packageName: String) {
+        val menuContext = context
+        Thread {
+            val stopped = try {
+                val userArg = if (userId != 0) " --user $userId" else ""
+                val process = Runtime.getRuntime()
+                    .exec(arrayOf("su", "-c", "am force-stop$userArg $packageName"))
+                process.waitFor() == 0
+            } catch (e: Exception) {
+                false
+            }
+            post {
+                if (stopped) {
+                    Toast.makeText(
+                        menuContext, R.string.force_stop_toast_success, Toast.LENGTH_SHORT,
+                    ).show()
+                    recentsViewContainer.getOverviewPanel<RecentsView<*, *>>()
+                        .dismissTask(taskId, /* animate= */ true, /* removeTask= */ false)
+                } else {
+                    Toast.makeText(
+                        menuContext, R.string.force_stop_toast_no_root, Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }.start()
     }
 
     private fun addMenuOption(menuOption: SystemShortcut<*>) {

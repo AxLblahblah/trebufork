@@ -672,6 +672,11 @@ public class DeviceProfile {
                 : res.getDimensionPixelSize(R.dimen.dynamic_grid_left_right_margin);
     }
 
+    /** trebufork: the dock is removed completely - no space is ever reserved for it. */
+    public boolean isDockRemoved() {
+        return true;
+    }
+
     /** Updates hotseatCellHeightPx and hotseatBarSizePx */
     private void updateHotseatSizes(int hotseatIconSizePx) {
         // Ensure there is enough space for folder icons, which have a slightly larger radius.
@@ -688,6 +693,13 @@ public class DeviceProfile {
                     + hotseatQsbSpace
                     + getHotseatProfile().getQsbVisualHeight()
                     + hotseatBarBottomSpacePx;
+        }
+
+        // trebufork: the dock is removed completely and unconditionally - no space is
+        // reserved for it, so the workspace grid extends over the whole screen height.
+        if (isDockRemoved()) {
+            hotseatBarSizePx = 0;
+            hotseatCellHeightPx = 0;
         }
     }
 
@@ -1335,6 +1347,11 @@ public class DeviceProfile {
      * Returns the number of pixels the QSB is translated from the bottom of the screen.
      */
     public int getQsbOffsetY() {
+        if (isDockRemoved()) {
+            // trebufork: no dock - keep the floating search bar resting just above the
+            // bottom of the screen instead of computing an offscreen position.
+            return hotseatBarBottomSpacePx;
+        }
         if (isQsbInline) {
             return getHotseatBarBottomPadding()
                     - ((getHotseatProfile().getQsbHeight() - hotseatCellHeightPx) / 2);
@@ -1363,6 +1380,10 @@ public class DeviceProfile {
      * bottom of the screen.
      */
     public int getBubbleBarVerticalCenterForHome() {
+        if (isDockRemoved()) {
+            // trebufork: no dock - keep the bubble bar one icon height above the bottom.
+            return hotseatBarBottomSpacePx + getWorkspaceIconProfile().getIconSizePx() / 2;
+        }
         if (shouldAlignBubbleBarWithHotseat()) {
             return hotseatBarSizePx
                     - (isQsbInline ? 0 : getHotseatProfile().getQsbVisualHeight())

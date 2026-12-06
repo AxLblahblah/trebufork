@@ -142,4 +142,32 @@
         android:defaultValue="100"
         android:persistent="true" />
 
+    <!-- trebufork: Clear all button restyle and widget grid alignment controls. -->
+    <SwitchPreferenceCompat
+        android:key="pref_clear_all_icon"
+        android:title="@string/pref_clear_all_icon_title"
+        android:summary="@string/pref_clear_all_icon_summary"
+        android:defaultValue="true"
+        android:persistent="true" />
+
+    <androidx.preference.SeekBarPreference
+        android:key="pref_clear_all_radius"
+        android:title="@string/pref_clear_all_radius_title"
+        android:defaultValue="40"
+        android:persistent="true" />
+
+    <androidx.preference.SeekBarPreference
+        android:key="pref_widget_h_offset"
+        android:title="@string/pref_widget_h_offset_title"
+        android:summary="@string/pref_widget_offset_summary"
+        android:defaultValue="0"
+        android:persistent="true" />
+
+    <androidx.preference.SeekBarPreference
+        android:key="pref_widget_v_offset"
+        android:title="@string/pref_widget_v_offset_title"
+        android:summary="@string/pref_widget_offset_summary"
+        android:defaultValue="0"
+        android:persistent="true" />
+
 </androidx.preference.PreferenceScreen>

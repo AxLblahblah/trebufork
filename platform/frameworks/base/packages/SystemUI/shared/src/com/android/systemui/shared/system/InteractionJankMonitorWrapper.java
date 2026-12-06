@@ -25,6 +25,26 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.jank.InteractionJankMonitor.Configuration;
 
 public final class InteractionJankMonitorWrapper {
+    // InteractionJankMonitor.getInstance() is a hidden API that the runtime
+    // denies for non-privileged apps; resolve it once and degrade to a no-op
+    // instead of crashing with NoSuchMethodError in every CUJ call site.
+    private static volatile InteractionJankMonitor sMonitor;
+    private static volatile boolean sMonitorResolved;
+
+    private static InteractionJankMonitor getMonitorOrNull() {
+        if (sMonitorResolved) return sMonitor;
+        synchronized (InteractionJankMonitorWrapper.class) {
+            if (!sMonitorResolved) {
+                try {
+                    sMonitor = InteractionJankMonitor.getInstance();
+                } catch (Throwable ignored) {
+                }
+                sMonitorResolved = true;
+            }
+        }
+        return sMonitor;
+    }
+
     /**
      * Begin a trace session.
      *
@@ -33,7 +53,12 @@ public final class InteractionJankMonitorWrapper {
      */
     public static void begin(View v, @Cuj.CujType int cujType) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        InteractionJankMonitor.getInstance().begin(v, cujType);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return;
+        try {
+            monitor.begin(v, cujType);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -45,10 +70,15 @@ public final class InteractionJankMonitorWrapper {
      */
     public static void begin(View v, @Cuj.CujType int cujType, long timeout) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        Configuration.Builder builder =
-                Configuration.Builder.withView(cujType, v)
-                        .setTimeout(timeout);
-        InteractionJankMonitor.getInstance().begin(builder);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return;
+        try {
+            Configuration.Builder builder =
+                    Configuration.Builder.withView(cujType, v)
+                            .setTimeout(timeout);
+            monitor.begin(builder);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -60,12 +90,17 @@ public final class InteractionJankMonitorWrapper {
      */
     public static void begin(View v, @Cuj.CujType int cujType, String tag) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        Configuration.Builder builder =
-                Configuration.Builder.withView(cujType, v);
-        if (!TextUtils.isEmpty(tag)) {
-            builder.setTag(tag);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return;
+        try {
+            Configuration.Builder builder =
+                    Configuration.Builder.withView(cujType, v);
+            if (!TextUtils.isEmpty(tag)) {
+                builder.setTag(tag);
+            }
+            monitor.begin(builder);
+        } catch (Throwable ignored) {
         }
-        InteractionJankMonitor.getInstance().begin(builder);
     }
 
     /**
@@ -75,7 +110,12 @@ public final class InteractionJankMonitorWrapper {
      */
     public static void end(@Cuj.CujType int cujType) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        InteractionJankMonitor.getInstance().end(cujType);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return;
+        try {
+            monitor.end(cujType);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -83,12 +123,23 @@ public final class InteractionJankMonitorWrapper {
      */
     public static void cancel(@Cuj.CujType int cujType) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        InteractionJankMonitor.getInstance().cancel(cujType);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return;
+        try {
+            monitor.cancel(cujType);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Return true if currently instrumenting a trace session. */
     public static boolean isInstrumenting(@Cuj.CujType int cujType) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
-        return InteractionJankMonitor.getInstance().isInstrumenting(cujType);
+        InteractionJankMonitor monitor = getMonitorOrNull();
+        if (monitor == null) return false;
+        try {
+            return monitor.isInstrumenting(cujType);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

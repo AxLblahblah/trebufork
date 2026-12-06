@@ -16,13 +16,17 @@
 package com.android.quickstep.views
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.util.FloatProperty
 import android.widget.Button
 import com.android.launcher3.Flags.enableFocusOutline
 import com.android.launcher3.R
+import com.android.launcher3.TweaksPrefs
 import com.android.launcher3.util.KFloatProperty
 import com.android.launcher3.util.MultiPropertyDelegate
 import com.android.launcher3.util.MultiValueAlpha
@@ -39,6 +43,46 @@ constructor(
     defStyleAttr: Int = 0,
     defStyleRes: Int = 0,
 ) : Button(context, attrs, defStyleAttr, defStyleRes) {
+
+    init {
+        applyTweaksAppearance()
+    }
+
+    /**
+     * trebufork: restyle the button with a Material You secondary-container color, a
+     * user-configurable corner radius and an optional icon next to the label.
+     */
+    private fun applyTweaksAppearance() {
+        val density = context.resources.displayMetrics.density
+        val contentColor = context.getColor(R.color.materialColorSecondaryContainer)
+        val backgroundDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(contentColor)
+            cornerRadius =
+                TweaksPrefs.getClearAllRadiusDp(context).toFloat() * density
+        }
+        background = RippleDrawable(
+            ColorStateList.valueOf(context.getColor(R.color.materialColorOnSecondaryContainer)),
+            backgroundDrawable,
+            backgroundDrawable,
+        )
+        setTextColor(context.getColor(R.color.materialColorOnSecondaryContainer))
+        compoundDrawableTintList =
+            ColorStateList.valueOf(context.getColor(R.color.materialColorOnSecondaryContainer))
+        if (TweaksPrefs.showClearAllIcon(context)) {
+            setCompoundDrawablesRelativeWithIntrinsicBounds(
+                R.drawable.ic_remove_no_shadow, 0, 0, 0,
+            )
+            compoundDrawablePadding = (6 * density).toInt()
+        } else {
+            setCompoundDrawablesRelative(null, null, null, null)
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        applyTweaksAppearance()
+    }
 
     private val clearAllButtonAlpha =
         object : MultiValueAlpha(this, Alpha.entries.size) {

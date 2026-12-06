@@ -1415,6 +1415,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         mWorkspace.initParentViews(mDragLayer);
         mOverviewPanel = findViewById(R.id.overview_panel);
         mHotseat = findViewById(R.id.hotseat);
+        // trebufork: the dock is removed completely - hide the view as well so nothing
+        // (icons, QSB, drop targets) can interact with it.
+        mHotseat.setVisibility(View.GONE);
         mHotseat.setWorkspace(mWorkspace);
         mPageIndicatorContainer = findViewById(R.id.page_indicator_container);
 

@@ -1,10 +1,8 @@
-name: Build and publish Magisk module release
+name: Build and publish release
 
-# Builds the release APK, signs it with the vendored platform key, packages the
-# Magisk module and publishes it as a GitHub Release. Also refreshes
-# magisk/update.json on main so Magisk's in-app update check finds the new
-# version. Triggered by the `release.sh` helper which bumps the version and
-# pushes a v* tag.
+# Builds the release APK (standalone package name, debug-keystore signed so it
+# installs as a normal app) and publishes it as a GitHub Release. Triggered by
+# the `release.sh` helper which bumps the version and pushes a v* tag.
 on:
   push:
     tags:
@@ -28,48 +26,8 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           gradle :launcher:assembleRelease
 
-      - name: Set up platform signing key from secrets
-        run: |
-          mkdir -p "$RUNNER_TEMP/platform-key"
-          echo "${{ secrets.PLATFORM_PK8_B64 }}" | base64 -d > "$RUNNER_TEMP/platform-key/platform.pk8"
-          echo "${{ secrets.PLATFORM_PEM_B64 }}" | base64 -d > "$RUNNER_TEMP/platform-key/platform.x509.pem"
-          echo "PLATFORM_PK8=$RUNNER_TEMP/platform-key/platform.pk8" >> "$GITHUB_ENV"
-          echo "PLATFORM_PEM=$RUNNER_TEMP/platform-key/platform.x509.pem" >> "$GITHUB_ENV"
-
-      - name: Package Magisk module (signs with the platform key)
-        run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          ./package-magisk.sh
-
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: build/Trebufork-magisk-*.zip
+          files: launcher/build/outputs/apk/release/*.apk
           generate_release_notes: true
-
-      - name: Refresh magisk/update.json on main
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          VER="$(grep -m1 '^version=' magisk-template/module.prop | cut -d= -f2)"
-          CODE="$(grep -m1 '^versionCode=' magisk-template/module.prop | cut -d= -f2)"
-          ZIP="build/Trebufork-magisk-$(echo "$VER" | tr ' ' '_').zip"
-          ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$ZIP")"
-          cat > magisk/update.json <<EOF
-          {
-            "version": "$VER",
-            "versionCode": $CODE,
-            "zipUrl": "$ZIP_URL",
-            "changelog": "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/magisk/changelog.md"
-          }
-          EOF
-          # release.sh already commits update.json before tagging, so the
-          # regenerated file usually matches; only push when it actually differs.
-          if git diff --quiet magisk/update.json; then
-            echo "magisk/update.json is already up to date on main; nothing to push."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add magisk/update.json
-          git commit -m "Refresh Magisk update.json for ${TAG}"
-          git push origin HEAD:main

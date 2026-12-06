@@ -63,6 +63,7 @@ import androidx.preference.PreferenceFragmentCompat.OnPreferenceStartScreenCallb
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroup.PreferencePositionCallback;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.SeekBarPreference;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
@@ -74,6 +75,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.R;
+import com.android.launcher3.TweaksPrefs;
 import com.android.launcher3.lineage.LineageUtils;
 import com.android.launcher3.lineage.trust.TrustAppsActivity;
 import com.android.launcher3.RemoveAnimationSettingsTracker;
@@ -495,6 +497,22 @@ public class SettingsActivity extends FragmentActivity
                 case KEY_SUGGESTIONS:
                     return launcherApps != null &&
                             launcherApps.isPackageEnabled(SUGGESTIONS_PACKAGE, myUserHandle());
+                case TweaksPrefs.CLEAR_ALL_RADIUS_KEY: {
+                    SeekBarPreference slider = (SeekBarPreference) preference;
+                    slider.setMin(0);
+                    slider.setMax(TweaksPrefs.MAX_CLEAR_ALL_RADIUS_DP);
+                    slider.setShowSeekBarValue(true);
+                    slider.setSummary(R.string.pref_clear_all_radius_summary);
+                    return true;
+                }
+                case TweaksPrefs.WIDGET_H_OFFSET_KEY:
+                case TweaksPrefs.WIDGET_V_OFFSET_KEY: {
+                    SeekBarPreference slider = (SeekBarPreference) preference;
+                    slider.setMin(TweaksPrefs.WIDGET_OFFSET_MIN_DP);
+                    slider.setMax(TweaksPrefs.WIDGET_OFFSET_MAX_DP);
+                    slider.setShowSeekBarValue(true);
+                    return true;
+                }
             }
             return true;
         }
